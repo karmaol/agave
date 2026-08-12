@@ -78,6 +78,15 @@ pub(crate) fn args<'a, 'b>(test_validator: bool) -> Vec<Arg<'a, 'b>> {
             .long("rpc-pubsub-enable-vote-subscription")
             .takes_value(false)
             .help("Enable the unstable RPC PubSub `voteSubscribe` subscription"),
+        Arg::with_name("rpc_pubsub_enable_transaction_received_subscription")
+            .long("rpc-pubsub-enable-transaction-received-subscription")
+            .takes_value(false)
+            .help(
+                "Enable the unstable RPC PubSub `transactionReceivedSubscribe` subscription, \
+                 which streams every transaction this node accepts via sendTransaction to any \
+                 subscriber, before it is forwarded to the leader. Only enable this on a node \
+                 whose submitters and subscribers are equally trusted.",
+            ),
         Arg::with_name("rpc_pubsub_max_active_subscriptions")
             .long("rpc-pubsub-max-active-subscriptions")
             .takes_value(true)
@@ -124,6 +133,8 @@ impl FromClapArgMatches for PubSubConfig {
         Ok(PubSubConfig {
             enable_block_subscription: matches.is_present("rpc_pubsub_enable_block_subscription"),
             enable_vote_subscription: matches.is_present("rpc_pubsub_enable_vote_subscription"),
+            enable_transaction_received_subscription: matches
+                .is_present("rpc_pubsub_enable_transaction_received_subscription"),
             max_active_subscriptions: value_t!(
                 matches,
                 "rpc_pubsub_max_active_subscriptions",
@@ -186,6 +197,23 @@ mod tests {
         verify_args_struct_by_command_run_with_identity_setup(
             default_run_args,
             vec!["--rpc-pubsub-enable-vote-subscription"],
+            expected_args,
+        );
+    }
+
+    #[test]
+    fn verify_args_struct_by_command_run_with_enable_transaction_received_subscription() {
+        let default_run_args = crate::commands::run::args::RunArgs::default();
+        let expected_args = RunArgs {
+            pub_sub_config: PubSubConfig {
+                enable_transaction_received_subscription: true,
+                ..default_run_args.pub_sub_config.clone()
+            },
+            ..default_run_args.clone()
+        };
+        verify_args_struct_by_command_run_with_identity_setup(
+            default_run_args,
+            vec!["--rpc-pubsub-enable-transaction-received-subscription"],
             expected_args,
         );
     }
